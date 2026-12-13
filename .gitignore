@@ -28,6 +28,3 @@ dist-ssr
 .env
 .env.local
 .env.*.local
-
-# Intermediate microCMS fetch output
-.cache

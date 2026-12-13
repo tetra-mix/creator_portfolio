@@ -16,3 +16,6 @@ yarn-error.log*
 coverage
 **/*.min.*
 *.svg
+
+# Book pages: rendered by our own Markdown renderer, keep whitespace exactly as written
+content/pages

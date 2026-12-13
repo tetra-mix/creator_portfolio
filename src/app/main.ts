@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from '../shared/three/config';
-import { loadBookContent } from '../features/content/loader';
+import { bookPages } from '../features/content/pages';
 import { setBookContent } from '../features/content/state';
 import { createScene } from '../shared/three/scene';
 import { createBook, createDesk } from '../features/book/book';
@@ -11,13 +11,12 @@ import { addM5StackChan } from '../features/book/m5stackchan';
 import { addPost } from '../features/book/post';
 import { createContactLetter } from '../features/contact/contactLetter';
 
-async function init() {
+function init() {
   const app = document.getElementById('app');
   if (!app) return;
 
-  const content = await loadBookContent();
-  setBookContent(content);
-  CONFIG.pageCount = Math.max(1, Math.ceil(content.length / 2));
+  setBookContent(bookPages);
+  CONFIG.pageCount = Math.max(1, Math.ceil(bookPages.length / 2));
 
   const ctx = createScene(app);
 

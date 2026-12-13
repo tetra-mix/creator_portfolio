@@ -5,8 +5,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 A 3D interactive portfolio: a Three.js book sitting on a desk that the visitor opens
-and flips through. Each spread of pages renders Markdown content (sourced from
-microCMS) onto canvas textures. It ships as a static site to GitHub Pages under the
+and flips through. Each spread of pages renders Markdown content (from
+`content/pages/*.md`) onto canvas textures. It ships as a static site to GitHub Pages under the
 `/creator_portfolio/` base path.
 
 Despite `react`, `react-dom`, and `@vitejs/plugin-react-swc` being installed, **there
@@ -20,7 +20,6 @@ are no React components** — the app is plain Three.js + TypeScript bootstrappe
 - `pnpm preview` — serve the production build locally.
 - `pnpm lint` / `pnpm lint:fix` — ESLint.
 - `pnpm format` / `pnpm format:check` — Prettier.
-- `pnpm fetch:content` — pull content from microCMS into `public/content.json` (uses `.env`).
 
 There is **no test runner configured**. AGENTS.md suggests Vitest with colocated
 `src/**/__tests__/*.test.ts` if you add logic-heavy code, but none exists yet.
@@ -33,9 +32,10 @@ Use **pnpm** (not npm/yarn). Vite is pinned to `rolldown-vite` via a pnpm overri
 
 Entry flow in `src/app/main.ts`:
 
-1. `loadBookContent()` fetches `public/content.json` (falling back to the bundled
-   `bookContent.ts` array). The result is `string[]` — one Markdown string per content page.
-2. `CONFIG.pageCount` is set at runtime to `ceil(content.length / 2)` — **two content
+1. `bookPages` (`features/content/pages.ts`) is built at compile time from
+   `content/pages/NN.md` via `import.meta.glob(..., { query: '?raw' })`. The result is
+   `string[]` — one Markdown string per content page.
+2. `CONFIG.pageCount` is set at runtime to `ceil(bookPages.length / 2)` — **two content
    pages (front + back) per physical sheet/spread**. This 2:1 mapping is the single most
    important invariant; tab navigation and flip math all depend on it.
 3. The scene, desk, book mesh, props, and sticky tabs are built; `setupInteractions` wires
@@ -50,8 +50,8 @@ Module layout (feature-first under `src/`):
 - `features/book/` — `book.ts` builds desk + book geometry (back cover, pivoting front
   cover, and `pageCount` page groups, each with front/back meshes). `tabs.ts` attaches
   sticky-note tabs parented to specific page meshes. `props.ts` adds pencil/mug.
-- `features/content/` — `loader.ts` (fetch + fallback), `state.ts` (module-level singleton
-  holding current content; read via `getBookContent()`), `bookContent.ts` (offline fallback).
+- `features/content/` — `pages.ts` (bundles `content/pages/*.md` into `bookPages`), `state.ts`
+  (module-level singleton holding current content; read via `getBookContent()`).
 - `features/interaction/` — `interactions.ts` is the largest/most subtle file: raycasting,
   cover open/close, page flipping, the "tap to open" teaser animation, viewport-based camera
   scaling, tab navigation (`navigateToFlipCount`), and link click handling. `linkRegistry.ts`
@@ -79,17 +79,14 @@ Module layout (feature-first under `src/`):
 - `window.setPageTexture(pageIndex, texture, side)` is exposed globally (typed in
   `src/global.d.ts`) for runtime texture swaps.
 
-## Content pipeline
+## Content
 
-microCMS list JSON → `scripts/transform-microcms.mjs` → array of Markdown strings →
-`public/content.json`. The transform accepts several microCMS shapes; when items carry a
-`num` field it maps them to explicit 1-based page slots (filling gaps with empty strings),
-otherwise it falls back to order/sort. The deploy workflow
-(`.github/workflows/deploy.yml`) fetches content at build time using `MICROCMS_*` repo
-secrets, then builds and uploads `dist/` to GitHub Pages (with a `404.html` SPA fallback).
-
-`.env` holds microCMS credentials for local `fetch:content`. Note the committed `.env`
-contains a live-looking API key — treat it as a secret and do not propagate it.
+Book pages are Markdown files in `content/pages/`, one per page. The file name is the
+1-based page number (`01.md`, `02.md`, …); a missing number becomes a blank page. Odd and
+even pages share a physical sheet (front/back), so inserting a page shifts every later spread
+— check `CONFIG.tabs` page indexes afterwards. The directory is in `.prettierignore` because
+the hand-rolled renderer is whitespace-sensitive. Images go in `public/images/` (WebP, ~1024px
+wide is plenty) and are referenced as `/images/name.webp`.
 
 ## Style
 
