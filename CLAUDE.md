@@ -20,11 +20,14 @@ are no React components** — the app is plain Three.js + TypeScript bootstrappe
 - `pnpm preview` — serve the production build locally.
 - `pnpm lint` / `pnpm lint:fix` — ESLint.
 - `pnpm format` / `pnpm format:check` — Prettier.
+- `pnpm image <file...> [--name x] [--force]` — convert images to WebP (≤1024px, q80, metadata
+  stripped) into `public/images/` and print the Markdown snippet. Originals are not copied in.
+- `pnpm check:images` — fail if `public/images/` has non-WebP (except `profile.jpg`) or >300KB files.
 
 There is **no test runner configured**. AGENTS.md suggests Vitest with colocated
 `src/**/__tests__/*.test.ts` if you add logic-heavy code, but none exists yet.
 
-`.husky/pre-push` runs `format:check`, `lint`, and `build` — all three must pass to push.
+`.husky/pre-push` runs `format:check`, `lint`, `check:images`, and `build` — all must pass to push.
 
 Use **pnpm** (not npm/yarn). Vite is pinned to `rolldown-vite` via a pnpm override.
 
@@ -85,8 +88,8 @@ Book pages are Markdown files in `content/pages/`, one per page. The file name i
 1-based page number (`01.md`, `02.md`, …); a missing number becomes a blank page. Odd and
 even pages share a physical sheet (front/back), so inserting a page shifts every later spread
 — check `CONFIG.tabs` page indexes afterwards. The directory is in `.prettierignore` because
-the hand-rolled renderer is whitespace-sensitive. Images go in `public/images/` (WebP, ~1024px
-wide is plenty) and are referenced as `/images/name.webp`.
+the hand-rolled renderer is whitespace-sensitive. Images go in `public/images/` as WebP — add them with `pnpm image <file>` rather than
+copying files in — and are referenced as `/images/name.webp`.
 
 ## Style
 
