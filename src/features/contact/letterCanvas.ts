@@ -109,14 +109,22 @@ export function createLetterCanvas(): LetterCanvas {
         out.push('');
         continue;
       }
+      // Grow the line one character at a time. On overflow, break after the last space
+      // (keeps Latin words whole); with no space (e.g. Japanese), break at the character.
       let line = '';
-      for (const word of para.split(' ')) {
-        const next = line ? `${line} ${word}` : word;
-        if (ctx!.measureText(next).width > maxW && line) {
-          out.push(line);
-          line = word;
-        } else {
+      for (const ch of para) {
+        const next = line + ch;
+        if (ctx!.measureText(next).width <= maxW || !line) {
           line = next;
+          continue;
+        }
+        const sp = line.lastIndexOf(' ');
+        if (sp > 0) {
+          out.push(line.slice(0, sp));
+          line = line.slice(sp + 1) + ch;
+        } else {
+          out.push(line);
+          line = ch;
         }
       }
       out.push(line);

@@ -422,7 +422,7 @@ export function setupInteractions(
           const uvy = side === 'back' ? 1 - firstVisible.uv.y : firstVisible.uv.y;
           const url = findLinkAt(pageIndex, side as PageSide, uvx, uvy);
           if (url) {
-            window.open(url, '_blank');
+            window.open(url, '_blank', 'noopener,noreferrer');
             return;
           }
         }

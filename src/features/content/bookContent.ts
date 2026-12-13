@@ -3,20 +3,20 @@ export const bookContent = [
   `
   ![Profile Picture](/images/profile.jpg)
   # Ryoma Yoshitaka
-  Degital Creator & Developer
+  Digital Creator & Developer
 `,
   `# About Me
    ![Profile Picture](/images/profile_mini.png)
    
    クリエータ志望のプログラマ
-   まだ誰みたことがない体験を作りたい
+   まだ誰もみたことがない体験を作りたい
   `,
   `# Accounts
   青文字をクリック！
   | | | 
   | --- | --- |
   | Github | [tetra-mix](https://github.com/tetra-mix) |
-  | Qiita | [ryouma_yoshitaka](http://qiita.com/ryouma_yoshitaka) |
+  | Qiita | [ryouma_yoshitaka](https://qiita.com/ryouma_yoshitaka) |
   | X / Twitter | [@yoshitaka_ryoma](https://x.com/yoshitaka_ryoma) |
   | Instagram | [ryoma.yoshitaka](https://www.instagram.com/ryoma.yoshitaka/) |
   | YouTube | [@ryouma_yoshitaka](https://www.youtube.com/@ryouma_yoshitaka) |

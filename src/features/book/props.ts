@@ -16,13 +16,16 @@ export function createDeskProps(scene: THREE.Scene) {
 
   // Pencil (top edge, to the right)
   const pencil = createPencil();
-  pencil.position.set(rightX, 0, topZ - 0.2);
+  // Only set X/Z: createPencil already lifts Y so the pencil rests on the desk.
+  pencil.position.x = rightX;
+  pencil.position.z = topZ - 0.2;
   pencil.rotateX(Math.PI / 48);
   group.add(pencil);
 
   // Mug (bottom edge, place mug group on the left side; handle remains on mug's right local side)
   const mug = createMug();
-  mug.position.set(leftX, THREE.BackSide / 2, bottomZ);
+  mug.position.x = leftX;
+  mug.position.z = bottomZ;
   group.add(mug);
 
   scene.add(group);

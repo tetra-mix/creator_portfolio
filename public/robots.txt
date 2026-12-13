@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tetra-mix.github.io/creator_portfolio/sitemap.xml

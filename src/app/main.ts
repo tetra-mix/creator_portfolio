@@ -39,11 +39,21 @@ async function init() {
   setupInteractions(ctx, frontCoverMesh, pageGroups, tabs, contact);
 
   const clock = new THREE.Clock();
-  ctx.renderer.setAnimationLoop(() => {
+  const loop = () => {
     const delta = clock.getDelta();
     ctx.controls.update();
     ctx.runUpdaters(delta);
     ctx.renderer.render(ctx.scene, ctx.camera);
+  };
+  ctx.renderer.setAnimationLoop(loop);
+  // Stop rendering while the tab is hidden to save battery.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      ctx.renderer.setAnimationLoop(null);
+    } else {
+      clock.getDelta(); // drop the hidden interval so mixers don't jump
+      ctx.renderer.setAnimationLoop(loop);
+    }
   });
 
   window.setPageTexture = makeSetPageTexture(pageGroups);
