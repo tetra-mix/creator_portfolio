@@ -57,7 +57,7 @@ export function setupInteractions(
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
     const aspect = w / h;
-    let scale = 1;
+    let scale: number;
     if (w <= 360) scale = 1.9;
     else if (w <= 480) scale = 1.7;
     else if (w <= 640) scale = 1.5;
@@ -623,8 +623,7 @@ export function makeSetPageTexture(pageGroups: THREE.Group[]) {
     const group = pageGroups.find((g) => (g.userData as PageGroupUserData).pageIndex === pageIndex);
     if (!group) return;
     const mesh = group.children.find((c) => (c.userData as PageMeshUserData).side === side) as
-      | THREE.Mesh
-      | undefined;
+      THREE.Mesh | undefined;
     if (!mesh) return;
     if (side === 'back') {
       texture = texture.clone();

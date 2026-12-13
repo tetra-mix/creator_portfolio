@@ -9,9 +9,8 @@ and flips through. Each spread of pages renders Markdown content (from
 `content/pages/*.md`) onto canvas textures. It ships as a static site to GitHub Pages under the
 `/creator_portfolio/` base path.
 
-Despite `react`, `react-dom`, and `@vitejs/plugin-react-swc` being installed, **there
-are no React components** — the app is plain Three.js + TypeScript bootstrapped from
-`src/app/main.ts`. Don't reach for React/JSX unless you're deliberately introducing it.
+There is no UI framework — the app is plain Three.js + TypeScript bootstrapped from
+`src/app/main.ts`.
 
 ## Commands
 
@@ -29,7 +28,8 @@ There is **no test runner configured**. AGENTS.md suggests Vitest with colocated
 
 `.husky/pre-push` runs `format:check`, `lint`, `check:images`, and `build` — all must pass to push.
 
-Use **pnpm** (not npm/yarn). Vite is pinned to `rolldown-vite` via a pnpm override.
+Use **pnpm 12** (not npm/yarn); the version is pinned by `packageManager` in `package.json`.
+Built with Vite 8.
 
 ## Architecture
 

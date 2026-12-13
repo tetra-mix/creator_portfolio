@@ -8,6 +8,11 @@
       "description": "Auto-merge non-major updates once CI passes",
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
       "automerge": true
+    },
+    {
+      "description": "Hold TypeScript 7 until typescript-eslint supports it",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<7"
     }
   ]
 }

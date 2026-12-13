@@ -5,7 +5,7 @@
 - `src/`: App code. Key files: `main.ts` (entry), `scene.ts` (Three.js scene), `book.ts` (book mesh assembly), `textures.ts` (canvas textures), `markdownRenderer.ts` (canvas markdown), `content/pages.ts` (bundles page Markdown from `content/pages/*.md`). Assets in `src/assets/`.
 - `public/`: Static files served as-is.
 - Root config: `vite.config.ts`, `tsconfig*.json`, `eslint.config.js`, `index.html`.
-- Prefer colocating helpers near usage. React components in `*.tsx`; Three/utility modules in `*.ts`.
+- Prefer colocating helpers near usage. No UI framework; everything is plain `*.ts`.
 
 ## Build, Test, and Development Commands
 
