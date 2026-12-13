@@ -66,7 +66,10 @@ async function main() {
 
   const pubDir = path.join(process.cwd(), 'public');
   fs.mkdirSync(pubDir, { recursive: true });
-  const rawPath = path.join(pubDir, 'microcms.raw.json');
+  // The raw API response is only an intermediate file; keep it out of public/ so it isn't deployed.
+  const cacheDir = path.join(process.cwd(), '.cache');
+  fs.mkdirSync(cacheDir, { recursive: true });
+  const rawPath = path.join(cacheDir, 'microcms.raw.json');
   const outPath = path.join(pubDir, 'content.json');
   fs.writeFileSync(rawPath, JSON.stringify(json, null, 2), 'utf8');
   console.log(`[fetch-content] Wrote raw: ${rawPath}`);

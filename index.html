@@ -1,12 +1,60 @@
 <!doctype html>
-<html lang="en">
+<html lang="ja">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>My Portfolio</title>
-    <link rel="icon" href="profile.jpg?v=1" type="image/jpeg" />
-    <link rel="shortcut icon" href="profile.jpg?v=1" type="image/jpeg" />
-    <link rel="apple-touch-icon" href="profile.jpg?v=1" />
+    <title>Ryoma Yoshitaka | Digital Creator &amp; Developer ポートフォリオ</title>
+    <meta
+      name="description"
+      content="Ryoma Yoshitaka（鈴鹿高専 電子情報工学科）のポートフォリオ。未踏ジュニアスーパークリエータ。机の上の本をめくって、受賞歴や作品（鈴鹿回路・ひだまり・ｽﾀｯｸﾁｬﾝたちの会話をのぞこう など）を紹介する 3D サイトです。"
+    />
+    <link rel="canonical" href="https://tetra-mix.github.io/creator_portfolio/" />
+    <meta name="theme-color" content="#1a1a1a" />
+
+    <meta property="og:type" content="profile" />
+    <meta property="og:site_name" content="Ryoma Yoshitaka Portfolio" />
+    <meta property="og:title" content="Ryoma Yoshitaka | Digital Creator &amp; Developer" />
+    <meta
+      property="og:description"
+      content="机の上の本をめくって作品や受賞歴を見られる 3D ポートフォリオ。"
+    />
+    <meta property="og:url" content="https://tetra-mix.github.io/creator_portfolio/" />
+    <meta
+      property="og:image"
+      content="https://tetra-mix.github.io/creator_portfolio/images/profile.jpg"
+    />
+    <meta property="og:locale" content="ja_JP" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:site" content="@yoshitaka_ryoma" />
+
+    <link rel="icon" href="/images/profile.jpg" type="image/jpeg" />
+    <link rel="apple-touch-icon" href="/images/profile.jpg" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "ProfilePage",
+        "url": "https://tetra-mix.github.io/creator_portfolio/",
+        "inLanguage": "ja",
+        "mainEntity": {
+          "@type": "Person",
+          "name": "Ryoma Yoshitaka",
+          "jobTitle": "Digital Creator & Developer",
+          "image": "https://tetra-mix.github.io/creator_portfolio/images/profile.jpg",
+          "affiliation": {
+            "@type": "CollegeOrUniversity",
+            "name": "鈴鹿工業高等専門学校"
+          },
+          "sameAs": [
+            "https://github.com/tetra-mix",
+            "https://qiita.com/ryouma_yoshitaka",
+            "https://x.com/yoshitaka_ryoma",
+            "https://www.instagram.com/ryoma.yoshitaka/",
+            "https://www.youtube.com/@ryouma_yoshitaka"
+          ]
+        }
+      }
+    </script>
     <style>
       body {
         margin: 0;
@@ -108,6 +156,23 @@
   </head>
   <body>
     <div id="app"></div>
+    <noscript>
+      <main style="color: #eee; padding: 24px; line-height: 1.7">
+        <h1>Ryoma Yoshitaka</h1>
+        <p>
+          Digital Creator &amp; Developer。このサイトは JavaScript と WebGL を使った 3D
+          ポートフォリオです。
+        </p>
+        <ul>
+          <li><a style="color: #9cf" href="https://github.com/tetra-mix">GitHub</a></li>
+          <li><a style="color: #9cf" href="https://qiita.com/ryouma_yoshitaka">Qiita</a></li>
+          <li><a style="color: #9cf" href="https://x.com/yoshitaka_ryoma">X</a></li>
+          <li>
+            <a style="color: #9cf" href="https://www.youtube.com/@ryouma_yoshitaka">YouTube</a>
+          </li>
+        </ul>
+      </main>
+    </noscript>
     <div id="click-hint" aria-hidden="true">tap to open</div>
     <script type="module" src="/src/app/main.ts"></script>
   </body>

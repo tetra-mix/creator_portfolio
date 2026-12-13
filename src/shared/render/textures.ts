@@ -76,15 +76,19 @@ export function createPageTexture(index: number, side: PageSide): THREE.CanvasTe
   const content = getBookContent();
   const markdown = content[contentIndex] || '';
 
-  // Initial render (text + placeholders for images)
-  const linkRects: LinkRect[] = [];
-  renderMarkdownToCanvas(ctx, markdown, logicalW, logicalH, { linkRects });
-
-  // Page number
   const pageNum = contentIndex + 1;
-  ctx.fillStyle = '#000';
-  ctx.font = '14px Arial';
-  ctx.fillText(`${pageNum}`, 120, 330);
+  // Render markdown, then the page number on top (re-run after images load, which clears the canvas).
+  const drawPage = (images?: Map<string, ImageBitmap>): LinkRect[] => {
+    const rects: LinkRect[] = [];
+    renderMarkdownToCanvas(ctx, markdown, logicalW, logicalH, { images, linkRects: rects });
+    ctx.fillStyle = '#000';
+    ctx.font = '14px Arial';
+    ctx.fillText(`${pageNum}`, 120, 330);
+    return rects;
+  };
+
+  // Initial render (text + placeholders for images)
+  const linkRects = drawPage();
 
   const tex = new THREE.CanvasTexture(canvas);
   if (side === 'back') {
@@ -109,11 +113,7 @@ export function createPageTexture(index: number, side: PageSide): THREE.CanvasTe
     try {
       const images = await preloadMarkdownImages(markdown);
       if (images.size > 0) {
-        const linkRects2: LinkRect[] = [];
-        renderMarkdownToCanvas(ctx!, markdown, logicalW, logicalH, {
-          images,
-          linkRects: linkRects2,
-        });
+        const linkRects2 = drawPage(images);
         const scaled2 = linkRects2.map((r) => ({
           x: r.x * scale,
           y: r.y * scale,

@@ -74,17 +74,16 @@ jobs:
             sep='?'; echo "$full_endpoint" | grep -q '?' && sep='&'
             final_url="${full_endpoint}${sep}limit=100&orders=order"
 
-            curl -sS -H "X-MICROCMS-API-KEY: $MICROCMS_API_KEY" "$final_url" -o public/microcms.raw.json
-            node scripts/transform-microcms.mjs public/microcms.raw.json public/content.json
+            # Keep the raw API response out of public/ so it is not deployed.
+            raw_json="$RUNNER_TEMP/microcms.raw.json"
+            curl -sS -H "X-MICROCMS-API-KEY: $MICROCMS_API_KEY" "$final_url" -o "$raw_json"
+            node scripts/transform-microcms.mjs "$raw_json" public/content.json
           else
             echo "MICROCMS_* secrets not set. Skipping fetch."
           fi
 
       - name: Build
         run: pnpm build
-
-      - name: SPA fallback (404.html)
-        run: cp dist/index.html dist/404.html
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
