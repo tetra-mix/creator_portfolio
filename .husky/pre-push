@@ -8,6 +8,9 @@ pnpm format:check
 echo "[pre-push] Linting..."
 pnpm lint
 
+echo "[pre-push] Checking images..."
+pnpm check:images
+
 echo "[pre-push] Building..."
 pnpm build
 

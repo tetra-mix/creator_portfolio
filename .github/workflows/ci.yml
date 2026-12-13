@@ -32,5 +32,8 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Image check
+        run: pnpm check:images
+
       - name: Build
         run: pnpm build

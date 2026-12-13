@@ -15,21 +15,6 @@ function resolveMarkdownUrl(raw: string): string {
   return raw;
 }
 
-// microCMS assets are served through imgix: request a resized WebP instead of the original
-// (some originals are several MB). Page textures are at most ~512px wide.
-function optimizeImageFetchUrl(url: string): string {
-  try {
-    const u = new URL(url);
-    if (u.hostname !== 'images.microcms-assets.io') return url;
-    if (!u.searchParams.has('w')) u.searchParams.set('w', '800');
-    if (!u.searchParams.has('fm')) u.searchParams.set('fm', 'webp');
-    if (!u.searchParams.has('q')) u.searchParams.set('q', '80');
-    return u.toString();
-  } catch {
-    return url;
-  }
-}
-
 export function renderMarkdownToCanvas(
   ctx: CanvasRenderingContext2D,
   markdown: string,
@@ -517,7 +502,7 @@ export async function preloadMarkdownImages(markdown: string): Promise<Map<strin
     urls.map(async (u) => {
       try {
         const resolved = resolveMarkdownUrl(u);
-        const res = await fetch(optimizeImageFetchUrl(resolved));
+        const res = await fetch(resolved);
         if (!res.ok) return;
         const blob = await res.blob();
         const bmp = await createImageBitmap(blob);
