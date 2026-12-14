@@ -1,0 +1,25 @@
+name: Main only from dev
+
+# main is the release branch (pushing to it deploys). Work goes into dev first,
+# and main only accepts PRs whose head is dev. Required by the main ruleset.
+on:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  source-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require head branch to be dev
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REF" != "dev" ] || [ "$HEAD_REPO" != "$BASE_REPO" ]; then
+            echo "::error::PRs into main must come from dev (got $HEAD_REPO:$HEAD_REF). Retarget this PR to dev."
+            exit 1
+          fi
+          echo "OK: $HEAD_REPO:$HEAD_REF -> main"

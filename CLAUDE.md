@@ -31,6 +31,13 @@ There is **no test runner configured**. AGENTS.md suggests Vitest with colocated
 Use **pnpm 12** (not npm/yarn); the version is pinned by `packageManager` in `package.json`.
 Built with Vite 8.
 
+## Branches
+
+- `dev` is the working branch: open feature/fix PRs (and Renovate PRs) against `dev`.
+- `main` is the release branch — every push deploys to GitHub Pages. It only accepts PRs
+  from `dev` (enforced by `.github/workflows/main-from-dev.yml` + a ruleset); merge them
+  with a merge commit so `dev` and `main` don't diverge.
+
 ## Architecture
 
 Entry flow in `src/app/main.ts`:
