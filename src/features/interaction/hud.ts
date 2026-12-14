@@ -9,6 +9,7 @@ export interface HudActions {
   next(): void;
   back(): void;
   send(): void;
+  text(): void;
 }
 
 export interface PageState {
@@ -43,7 +44,8 @@ export function createHud(actions: HudActions): Hud {
   const indicator = document.createElement('span');
   indicator.className = 'hud-label';
   indicator.setAttribute('aria-live', 'polite');
-  nav.append(prev, indicator, next);
+  const text = button('hud-btn hud-wide', 'テキスト版', 'テキスト版で読む', actions.text);
+  nav.append(prev, indicator, next, text);
 
   const letterBar = document.createElement('div');
   letterBar.id = 'letter-bar';

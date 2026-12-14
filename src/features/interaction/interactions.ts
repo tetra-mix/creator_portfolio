@@ -17,6 +17,7 @@ import type { ContactLetter } from '../contact/contactLetter';
 import { playLetterFlight } from '../contact/letterFlight';
 import { requestPageImages } from '../../shared/render/textures';
 import { createHud } from './hud';
+import { showTextVersion } from '../content/textVersion';
 
 type ViewMode = 'book' | 'letter';
 
@@ -324,6 +325,10 @@ export function setupInteractions(
     },
     back: () => leaveLetter(),
     send: () => submitAndFly(),
+    text: () => {
+      stopCoverTeaser(true);
+      showTextVersion({ closable: true });
+    },
   });
 
   function updateHud() {
@@ -616,6 +621,8 @@ export function setupInteractions(
     if (!hoverFrame) hoverFrame = requestAnimationFrame(updateHover);
   };
   const onKeyDown = (e: KeyboardEvent) => {
+    // The text version is open on top: leave the 3D scene alone.
+    if (document.documentElement.classList.contains('show-text')) return;
     if (e.key === 'Escape' && viewMode === 'letter') {
       e.preventDefault();
       leaveLetter();

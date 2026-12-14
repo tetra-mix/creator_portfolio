@@ -11,10 +11,28 @@ import { createDeskProps } from '../features/book/props';
 import { addM5StackChan } from '../features/book/m5stackchan';
 import { addPost } from '../features/book/post';
 import { createContactLetter } from '../features/contact/contactLetter';
+import { showTextVersion } from '../features/content/textVersion';
+
+function hasWebGL(): boolean {
+  try {
+    const canvas = document.createElement('canvas');
+    return !!(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
 
 function init() {
   const app = document.getElementById('app');
   if (!app) return;
+
+  if (!hasWebGL()) {
+    app.hidden = true;
+    showTextVersion({
+      notice: 'お使いの環境では 3D 表示に対応していないため、テキスト版を表示しています。',
+    });
+    return;
+  }
 
   setBookContent(bookPages);
   CONFIG.pageCount = Math.max(1, Math.ceil(bookPages.length / 2));

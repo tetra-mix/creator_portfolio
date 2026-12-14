@@ -3,6 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // With JS the 3D book is shown and the text version waits behind a toggle (see main.ts).
+      document.documentElement.classList.add('js');
+    </script>
     <title>Ryoma Yoshitaka | Digital Creator &amp; Developer ポートフォリオ</title>
     <meta
       name="description"
@@ -111,6 +115,104 @@
           animation: none;
           opacity: 0.9;
         }
+      }
+
+      /* --- Loading state (until main.ts mounts the canvas) --- */
+      .js #app:empty::after {
+        content: '読み込み中…';
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        color: rgba(255, 255, 255, 0.75);
+        font-size: 14px;
+        letter-spacing: 0.1em;
+      }
+
+      /* --- Text version (build/textVersion.ts) ---
+         Without JS it is the page. With JS it is hidden until the user opens it from the
+         HUD, or main.ts shows it because WebGL is unavailable. */
+      .text-version {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        overflow-y: auto;
+        background: #faf7f0;
+        color: #222;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Hiragino Sans',
+          'Noto Sans JP',
+          sans-serif;
+        line-height: 1.8;
+        padding: 32px max(20px, calc((100vw - 720px) / 2)) 64px;
+        box-sizing: border-box;
+      }
+      .js .text-version {
+        display: none;
+      }
+      .js.show-text .text-version {
+        display: block;
+      }
+      .js.show-text .hud,
+      .js.show-text #click-hint {
+        display: none;
+      }
+      .text-version h1 {
+        font-size: 28px;
+        margin: 0;
+      }
+      .text-version h2 {
+        font-size: 22px;
+        margin: 0 0 8px;
+      }
+      .text-version h3 {
+        font-size: 18px;
+      }
+      .tv-header {
+        border-bottom: 1px solid #e2dccd;
+        padding-bottom: 16px;
+        margin-bottom: 8px;
+      }
+      .tv-lead {
+        margin: 4px 0 0;
+        color: #555;
+      }
+      .tv-notice {
+        background: #fff3d6;
+        border: 1px solid #ecd9a8;
+        border-radius: 8px;
+        padding: 8px 12px;
+      }
+      .tv-close {
+        margin-top: 12px;
+        padding: 8px 16px;
+        border-radius: 999px;
+        border: 1px solid #c9bfa8;
+        background: #fff;
+        font: inherit;
+        cursor: pointer;
+      }
+      .tv-page {
+        padding: 20px 0;
+        border-bottom: 1px solid #eee7d8;
+      }
+      .tv-page img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 6px;
+      }
+      .tv-page table {
+        border-collapse: collapse;
+      }
+      .tv-page td,
+      .tv-page th {
+        padding: 2px 16px 2px 0;
+        text-align: left;
+      }
+      .text-version a {
+        color: #1a55c4;
       }
 
       /* --- On-screen controls (hud.ts) --- */
@@ -230,23 +332,7 @@
   </head>
   <body>
     <div id="app"></div>
-    <noscript>
-      <main style="color: #eee; padding: 24px; line-height: 1.7">
-        <h1>Ryoma Yoshitaka</h1>
-        <p>
-          Digital Creator &amp; Developer。このサイトは JavaScript と WebGL を使った 3D
-          ポートフォリオです。
-        </p>
-        <ul>
-          <li><a style="color: #9cf" href="https://github.com/tetra-mix">GitHub</a></li>
-          <li><a style="color: #9cf" href="https://qiita.com/ryouma_yoshitaka">Qiita</a></li>
-          <li><a style="color: #9cf" href="https://x.com/yoshitaka_ryoma">X</a></li>
-          <li>
-            <a style="color: #9cf" href="https://www.youtube.com/@ryouma_yoshitaka">YouTube</a>
-          </li>
-        </ul>
-      </main>
-    </noscript>
+    <!--text-version-->
     <div id="click-hint" aria-hidden="true">tap to open</div>
     <script type="module" src="/src/app/main.ts"></script>
   </body>
