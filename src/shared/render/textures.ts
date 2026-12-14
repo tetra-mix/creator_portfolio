@@ -50,6 +50,11 @@ export function createWoodTexture(): THREE.CanvasTexture {
 
 const pageTextureCache = new Map<string, THREE.CanvasTexture>();
 
+// Page number baseline, and the lowest Y page content may reach (keeps a gap above the number).
+const PAGE_NUMBER_Y = 330;
+const CONTENT_BOTTOM = 310;
+const MAX_FIT_PASSES = 4;
+
 export function createPageTexture(index: number, side: PageSide): THREE.CanvasTexture {
   const key = `${index}:${side}`;
   const cached = pageTextureCache.get(key);
@@ -78,13 +83,29 @@ export function createPageTexture(index: number, side: PageSide): THREE.CanvasTe
 
   const pageNum = contentIndex + 1;
   // Render markdown, then the page number on top (re-run after images load, which clears the canvas).
+  // Content that would run into the page number is shrunk to fit above it: render into a wider,
+  // taller logical page and scale it down, so text re-wraps instead of leaving a side gap.
+  // Image heights follow the width, so the fit is refined over a few passes.
   const drawPage = (images?: Map<string, ImageBitmap>): LinkRect[] => {
-    const rects: LinkRect[] = [];
-    renderMarkdownToCanvas(ctx, markdown, logicalW, logicalH, { images, linkRects: rects });
+    let fit = 1;
+    let rects: LinkRect[] = [];
+    for (let pass = 0; pass < MAX_FIT_PASSES; pass++) {
+      rects = [];
+      ctx.save();
+      ctx.scale(fit, fit);
+      const bottom = renderMarkdownToCanvas(ctx, markdown, logicalW / fit, logicalH / fit, {
+        images,
+        linkRects: rects,
+      });
+      ctx.restore();
+      const used = bottom * fit;
+      if (used <= CONTENT_BOTTOM || pass === MAX_FIT_PASSES - 1) break;
+      fit *= CONTENT_BOTTOM / used;
+    }
     ctx.fillStyle = '#000';
     ctx.font = '14px Arial';
-    ctx.fillText(`${pageNum}`, 120, 330);
-    return rects;
+    ctx.fillText(`${pageNum}`, 120, PAGE_NUMBER_Y);
+    return rects.map((r) => ({ ...r, x: r.x * fit, y: r.y * fit, w: r.w * fit, h: r.h * fit }));
   };
 
   // Initial render (text + placeholders for images)
