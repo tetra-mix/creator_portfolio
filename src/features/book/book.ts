@@ -84,7 +84,9 @@ export function createBook(scene: THREE.Scene): BookBuild {
       metalness: 0.0,
     });
     const frontMesh = new THREE.Mesh(pageGeo, frontMat);
-    frontMesh.castShadow = true;
+    // Pages only receive shadows: the covers already cast the book's shadow, and 2 x pageCount
+    // thin planes in the shadow pass cost more than they add.
+    frontMesh.castShadow = false;
     frontMesh.receiveShadow = true;
     (frontMesh.userData as PageMeshUserData) = { isPageMesh: true, side: 'front' };
 
@@ -96,7 +98,7 @@ export function createBook(scene: THREE.Scene): BookBuild {
     });
     const backMesh = new THREE.Mesh(pageGeo, backMat);
     backMesh.rotation.x = Math.PI;
-    backMesh.castShadow = true;
+    backMesh.castShadow = false;
     backMesh.receiveShadow = true;
     (backMesh.userData as PageMeshUserData) = { isPageMesh: true, side: 'back' };
 

@@ -22,7 +22,15 @@ export interface LetterWriter {
   reset(): void;
   // Leave writing mode.
   end(): void;
+  // Move the hidden input to the active field's on-screen position (call after the camera
+  // moves or the window resizes) so the IME candidate window appears next to it.
+  reposition(): void;
   dispose(): void;
+}
+
+export interface LetterWriterOptions {
+  // Screen position (CSS px) of a field's first line, or null if unknown.
+  anchor?: (field: LetterField) => { x: number; y: number } | null;
 }
 
 // A small, transient toast that surfaces send progress (sending / sent / error)
@@ -68,7 +76,10 @@ function createStatusToast() {
   };
 }
 
-export function createLetterWriter(letter: LetterCanvas): LetterWriter {
+export function createLetterWriter(
+  letter: LetterCanvas,
+  options: LetterWriterOptions = {},
+): LetterWriter {
   const values: LetterValues = { subject: '', email: '', message: '' };
   let active: LetterField = 'subject';
   let writing = false;
@@ -76,8 +87,10 @@ export function createLetterWriter(letter: LetterCanvas): LetterWriter {
   let blinkTimer = 0;
   let status: LetterStatus = 'idle';
 
-  // One hidden, focusable textarea reused for every field. Parked at the corner,
-  // invisible, but a real input so desktop focus + the mobile keyboard work.
+  // One hidden, focusable textarea reused for every field: invisible, but a real input so
+  // desktop focus, the mobile keyboard and IME composition all work. It is moved onto the
+  // active field (see reposition) so the IME candidate window shows up next to the text.
+  // 16px font keeps iOS from zooming the page when it gains focus.
   const input = document.createElement('textarea');
   input.id = 'letter-input';
   input.autocomplete = 'off';
@@ -89,6 +102,7 @@ export function createLetterWriter(letter: LetterCanvas): LetterWriter {
     'top:0',
     'width:1px',
     'height:1px',
+    'font-size:16px',
     'opacity:0',
     'color:transparent',
     'background:transparent',
@@ -109,7 +123,15 @@ export function createLetterWriter(letter: LetterCanvas): LetterWriter {
     toast.show(s, message);
   };
 
-  const render = () => letter.draw(values, active, writing && caretOn, writing);
+  const render = () =>
+    letter.draw(values, active, writing && caretOn, writing, input.selectionStart ?? undefined);
+
+  const reposition = () => {
+    const p = options.anchor?.(active);
+    if (!p) return;
+    input.style.left = `${Math.round(p.x)}px`;
+    input.style.top = `${Math.round(p.y)}px`;
+  };
 
   // Email/subject are single-line: collapse newlines as the user types.
   const onInput = () => {
@@ -130,6 +152,14 @@ export function createLetterWriter(letter: LetterCanvas): LetterWriter {
     }
   };
   input.addEventListener('keydown', onKeyDown);
+
+  // Arrow keys / Home / End move the caret without an input event: redraw it there.
+  const onCaretMove = () => {
+    caretOn = true;
+    render();
+  };
+  input.addEventListener('keyup', onCaretMove);
+  input.addEventListener('select', onCaretMove);
 
   // Keep focus on the field while writing so desktop typing never silently stops.
   const onFocusOut = () => {
@@ -156,6 +186,15 @@ export function createLetterWriter(letter: LetterCanvas): LetterWriter {
 
   function focusField(field: LetterField) {
     active = field;
+    // Matching on-screen keyboard and IME behaviour for the field.
+    input.inputMode = field === 'email' ? 'email' : 'text';
+    input.enterKeyHint = field === 'message' ? 'enter' : 'next';
+    input.setAttribute('autocapitalize', field === 'email' ? 'off' : 'sentences');
+    input.setAttribute(
+      'aria-label',
+      field === 'subject' ? 'タイトル' : field === 'email' ? 'メールアドレス' : '内容',
+    );
+    reposition();
     input.value = values[field];
     // Move the textarea caret to the end of the existing content.
     const len = input.value.length;
@@ -243,11 +282,14 @@ export function createLetterWriter(letter: LetterCanvas): LetterWriter {
       stopBlink();
       render();
     },
+    reposition,
     dispose() {
       stopBlink();
       input.removeEventListener('input', onInput);
       input.removeEventListener('keydown', onKeyDown);
       input.removeEventListener('focusout', onFocusOut);
+      input.removeEventListener('keyup', onCaretMove);
+      input.removeEventListener('select', onCaretMove);
       input.remove();
       toast.dispose();
     },

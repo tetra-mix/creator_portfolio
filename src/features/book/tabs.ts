@@ -2,6 +2,55 @@ import * as THREE from 'three';
 import { CONFIG } from '../../shared/three/config';
 import type { TabUserData, PageMeshUserData } from '../../shared/three/types';
 
+// Text label drawn along the tab's long side. Transparent background: it sits on top of the
+// colored tab, so the same tab color still shows (and highlights on hover).
+function createLabelTexture(text: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  // Matches CONFIG.tabSize aspect (0.28 x 0.5), long side vertical.
+  canvas.width = 128;
+  canvas.height = 228;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = 'rgba(40, 30, 20, 0.9)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    let size = 56;
+    do {
+      ctx.font = `700 ${size}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
+      size -= 2;
+    } while (ctx.measureText(text).width > canvas.height - 24 && size > 20);
+    ctx.fillText(text, 0, 2);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+// Two one-sided label planes, back to back, so the text reads correctly whether the page
+// lies on the right stack (seen from one side) or has been flipped to the left (the other).
+function addLabel(tab: THREE.Mesh, text: string, width: number, height: number): void {
+  const tex = createLabelTexture(text);
+  const geo = new THREE.PlaneGeometry(width, height);
+  for (const facing of [1, -1] as const) {
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.FrontSide,
+    });
+    mat.toneMapped = false;
+    const label = new THREE.Mesh(geo, mat);
+    // The tab plane lies in its local XY plane; offset the labels just off each face.
+    label.position.z = facing * 0.0015;
+    if (facing === -1) label.rotation.y = Math.PI;
+    label.raycast = () => {}; // clicks go to the tab itself
+    tab.add(label);
+  }
+}
+
 // Attach tabs to page groups so they stay parallel to pages and move with flips.
 export function createTabs(pageGroups: THREE.Group[]): THREE.Mesh[] {
   if (!CONFIG.tabsEnabled || !CONFIG.tabs?.length) return [];
@@ -55,6 +104,7 @@ export function createTabs(pageGroups: THREE.Group[]): THREE.Mesh[] {
       targetFlips,
     };
     mesh.name = `tab:${t.label ?? t.pageIndex}`;
+    if (t.label) addLabel(mesh, t.label, width, height);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     // Optional larger hitbox to make clicking easier

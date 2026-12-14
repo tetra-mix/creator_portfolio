@@ -72,7 +72,7 @@
       #click-hint {
         position: fixed;
         left: 50%;
-        bottom: 8%;
+        bottom: calc(8% + 56px); /* above the page navigation bar */
         transform: translateX(-50%);
         z-index: 10;
         pointer-events: none; /* don't block 3D interaction */
@@ -110,6 +110,80 @@
         #click-hint {
           animation: none;
           opacity: 0.9;
+        }
+      }
+
+      /* --- On-screen controls (hud.ts) --- */
+      .hud {
+        position: fixed;
+        left: 50%;
+        bottom: max(16px, env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px;
+        border-radius: 999px;
+        background: rgba(20, 20, 24, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+        color: rgba(255, 255, 255, 0.92);
+        font-size: 14px;
+        white-space: nowrap;
+      }
+      .hud[hidden] {
+        display: none;
+      }
+      .hud-btn {
+        min-width: 40px;
+        height: 36px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        color: inherit;
+        font: inherit;
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .hud-btn.hud-wide {
+        font-size: 14px;
+        padding: 0 14px;
+      }
+      .hud-btn.hud-primary {
+        background: rgba(214, 120, 60, 0.85);
+      }
+      .hud-btn:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.22);
+      }
+      .hud-btn.hud-primary:hover:not(:disabled) {
+        background: rgba(230, 135, 75, 0.95);
+      }
+      .hud-btn:focus-visible {
+        outline: 2px solid #ffd27a;
+        outline-offset: 2px;
+      }
+      .hud-btn:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      .hud-label {
+        min-width: 72px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+      .hud-hint {
+        font-size: 12px;
+        opacity: 0.8;
+        padding: 0 4px;
+      }
+      @media (max-width: 480px) {
+        .hud-hint {
+          display: none;
         }
       }
 

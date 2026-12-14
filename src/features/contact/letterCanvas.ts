@@ -18,8 +18,18 @@ export interface LetterValues {
 export interface LetterCanvas {
   texture: THREE.CanvasTexture;
   // Redraw the whole sheet for the given field values, highlighting `active`
-  // and blinking its caret when `caretVisible`.
-  draw(values: LetterValues, active: LetterField, caretVisible: boolean, writing: boolean): void;
+  // and blinking its caret when `caretVisible`. `caret` is the caret's index in the
+  // active field's text (defaults to the end).
+  draw(
+    values: LetterValues,
+    active: LetterField,
+    caretVisible: boolean,
+    writing: boolean,
+    caret?: number,
+  ): void;
+  // Where a field's first line starts, as a UV (three.js convention: v=0 bottom).
+  // Used to place the hidden input there so the IME candidate window appears nearby.
+  fieldAnchorUV(field: LetterField): { u: number; v: number };
   // Map a UV hit (three.js convention: v=0 bottom) to a field or null.
   hitTest(u: number, v: number): LetterHit;
 }
@@ -54,10 +64,11 @@ export function createLetterCanvas(): LetterCanvas {
   canvas.height = Math.floor(LOGICAL_H * scale);
   const ctx = canvas.getContext('2d');
   const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
 
   if (!ctx) {
-    return { texture, draw: () => {}, hitTest: () => null };
+    return { texture, draw: () => {}, hitTest: () => null, fieldAnchorUV: () => ({ u: 0, v: 0 }) };
   }
   ctx.scale(scale, scale);
 
@@ -166,6 +177,7 @@ export function createLetterCanvas(): LetterCanvas {
     active: LetterField,
     caretVisible: boolean,
     writing: boolean,
+    caret?: number,
   ): void {
     const c = ctx!;
     const maxW = LOGICAL_W - MARGIN_X * 2;
@@ -197,7 +209,8 @@ export function createLetterCanvas(): LetterCanvas {
     const subjY = LAYOUT.subjectBottom - 8;
     c.fillText(values.subject, MARGIN_X, subjY);
     if (active === 'subject' && caretVisible) {
-      caretAt(MARGIN_X + c.measureText(values.subject).width + 1, subjY);
+      const before = values.subject.slice(0, caret ?? values.subject.length);
+      caretAt(MARGIN_X + c.measureText(before).width + 1, subjY);
     }
 
     // --- Your e-mail address ---
@@ -208,7 +221,8 @@ export function createLetterCanvas(): LetterCanvas {
     const emailY = LAYOUT.emailBottom - 8;
     c.fillText(values.email, MARGIN_X, emailY);
     if (active === 'email' && caretVisible) {
-      caretAt(MARGIN_X + c.measureText(values.email).width + 1, emailY);
+      const before = values.email.slice(0, caret ?? values.email.length);
+      caretAt(MARGIN_X + c.measureText(before).width + 1, emailY);
     }
 
     // --- Message (ruled, multi-line) ---
@@ -225,22 +239,38 @@ export function createLetterCanvas(): LetterCanvas {
     const firstRowY = LAYOUT.messageTop + LINE_GAP - 5;
     const maxRows =
       Math.floor((LAYOUT.messageBottom - (LAYOUT.messageTop + LINE_GAP)) / LINE_GAP) + 1;
-    const visible = lines.slice(Math.max(0, lines.length - maxRows));
+    const firstVisible = Math.max(0, lines.length - maxRows);
+    const visible = lines.slice(firstVisible);
     c.fillStyle = '#2f2a3a';
     c.font = TEXT_FONT;
     visible.forEach((line, i) => {
       c.fillText(line, MARGIN_X, firstRowY + i * LINE_GAP);
     });
     if (active === 'message' && caretVisible) {
-      const lastIdx = Math.max(0, visible.length - 1);
-      const lastLine = visible[lastIdx] ?? '';
-      caretAt(MARGIN_X + c.measureText(lastLine).width + 1, firstRowY + lastIdx * LINE_GAP);
+      // Wrap the text before the caret the same way: its last line holds the caret.
+      const beforeLines = wrapLines(values.message.slice(0, caret ?? values.message.length), maxW);
+      const row = beforeLines.length - 1 - firstVisible;
+      if (row >= 0) {
+        c.font = TEXT_FONT;
+        const x = MARGIN_X + c.measureText(beforeLines[beforeLines.length - 1] ?? '').width + 1;
+        caretAt(x, firstRowY + row * LINE_GAP);
+      }
     }
 
     void writing;
     texture.needsUpdate = true;
   }
 
+  function fieldAnchorUV(field: LetterField): { u: number; v: number } {
+    const y =
+      field === 'subject'
+        ? LAYOUT.subjectBottom - 8
+        : field === 'email'
+          ? LAYOUT.emailBottom - 8
+          : LAYOUT.messageTop + LINE_GAP - 5;
+    return { u: MARGIN_X / LOGICAL_W, v: 1 - y / LOGICAL_H };
+  }
+
   draw({ subject: '', email: '', message: '' }, 'subject', false, false);
-  return { texture, draw, hitTest };
+  return { texture, draw, hitTest, fieldAnchorUV };
 }

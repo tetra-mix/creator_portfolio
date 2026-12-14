@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CONFIG } from './config';
 
 // Per-frame callback. `delta` is seconds elapsed since the previous frame
@@ -10,7 +9,6 @@ export interface SceneContext {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   renderer: THREE.WebGLRenderer;
-  controls: OrbitControls;
   // Register a callback to run every animation frame; returns an unsubscribe fn.
   addUpdater: (fn: Updater) => () => void;
   // Invoked by the animation loop in main.ts each frame.
@@ -40,15 +38,7 @@ export function createScene(app: HTMLElement): SceneContext {
   renderer.toneMappingExposure = CONFIG.exposure;
   app.appendChild(renderer.domElement);
 
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.05;
-  controls.minDistance = 5;
-  controls.maxDistance = 15;
-  controls.maxPolarAngle = Math.PI / 2 - 0.1;
-  // Fix camera: disable user interaction and lock view
-  controls.enabled = false;
-  controls.target.set(0, 0, 0);
+  // The camera is fixed (no user orbiting); interactions.ts places and pans it.
   camera.lookAt(0, 0, 0);
 
   // Lights
@@ -77,5 +67,5 @@ export function createScene(app: HTMLElement): SceneContext {
   (dirLight.shadow as THREE.LightShadow & { radius?: number }).radius = 3;
   scene.add(dirLight);
 
-  return { scene, camera, renderer, controls, addUpdater, runUpdaters };
+  return { scene, camera, renderer, addUpdater, runUpdaters };
 }

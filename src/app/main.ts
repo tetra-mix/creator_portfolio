@@ -4,6 +4,7 @@ import { bookPages } from '../features/content/pages';
 import { setBookContent } from '../features/content/state';
 import { createScene } from '../shared/three/scene';
 import { createBook, createDesk } from '../features/book/book';
+import { setPageTextureAnisotropy } from '../shared/render/textures';
 import { makeSetPageTexture, setupInteractions } from '../features/interaction/interactions';
 import { createTabs } from '../features/book/tabs';
 import { createDeskProps } from '../features/book/props';
@@ -19,6 +20,7 @@ function init() {
   CONFIG.pageCount = Math.max(1, Math.ceil(bookPages.length / 2));
 
   const ctx = createScene(app);
+  setPageTextureAnisotropy(ctx.renderer.capabilities.getMaxAnisotropy());
 
   createDesk(ctx.scene);
   createDeskProps(ctx.scene);
@@ -40,7 +42,6 @@ function init() {
   const clock = new THREE.Clock();
   const loop = () => {
     const delta = clock.getDelta();
-    ctx.controls.update();
     ctx.runUpdaters(delta);
     ctx.renderer.render(ctx.scene, ctx.camera);
   };
