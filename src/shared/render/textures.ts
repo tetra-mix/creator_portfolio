@@ -41,6 +41,7 @@ export function createWoodTexture(): THREE.CanvasTexture {
   }
 
   const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   // Keep the grain density consistent on the enlarged (40x40) desk.
@@ -55,6 +56,28 @@ const PAGE_NUMBER_Y = 330;
 const CONTENT_BOTTOM = 310;
 const MAX_FIT_PASSES = 4;
 
+// Pages are viewed at a slant, so render them sharper than the screen DPR would suggest
+// (256x350 logical -> 768x1050 px). Fixed so the result doesn't depend on the device.
+const PAGE_TEXTURE_SCALE = 3;
+
+// Set once from the renderer (renderer.capabilities.getMaxAnisotropy()) before pages are built.
+let pageAnisotropy = 1;
+export function setPageTextureAnisotropy(value: number): void {
+  pageAnisotropy = Math.max(1, value);
+}
+
+// Image loading is deferred until a page is near the reader (see requestPageImages).
+const pendingImageLoads = new Map<string, () => void>();
+
+// Start loading the images on a page (no-op if already requested or the page has none).
+export function requestPageImages(index: number, side: PageSide): void {
+  const key = `${index}:${side}`;
+  const load = pendingImageLoads.get(key);
+  if (!load) return;
+  pendingImageLoads.delete(key);
+  load();
+}
+
 export function createPageTexture(index: number, side: PageSide): THREE.CanvasTexture {
   const key = `${index}:${side}`;
   const cached = pageTextureCache.get(key);
@@ -63,7 +86,7 @@ export function createPageTexture(index: number, side: PageSide): THREE.CanvasTe
   const canvas = document.createElement('canvas');
   const logicalW = 256;
   const logicalH = 350;
-  const scale = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2);
+  const scale = PAGE_TEXTURE_SCALE;
   canvas.width = Math.floor(logicalW * scale);
   canvas.height = Math.floor(logicalH * scale);
   const ctx = canvas.getContext('2d');
@@ -73,7 +96,7 @@ export function createPageTexture(index: number, side: PageSide): THREE.CanvasTe
     return tex;
   }
   // High DPI: draw using logical units while the canvas is scaled
-  if (scale !== 1) ctx.scale(scale, scale);
+  ctx.scale(scale, scale);
 
   const pageCount = CONFIG.pageCount;
   const logicalIndex = pageCount - 1 - index;
@@ -112,6 +135,8 @@ export function createPageTexture(index: number, side: PageSide): THREE.CanvasTe
   const linkRects = drawPage();
 
   const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = pageAnisotropy;
   if (side === 'back') {
     tex.center.set(0.5, 0.5);
     tex.rotation = Math.PI;
@@ -128,12 +153,12 @@ export function createPageTexture(index: number, side: PageSide): THREE.CanvasTe
   }));
   setPageLinks(index, side, canvas.width, canvas.height, scaled);
 
-  // If markdown includes images, preload them asynchronously and re-render when ready.
-  // This keeps current sync API while allowing images.
-  (async () => {
-    try {
-      const images = await preloadMarkdownImages(markdown);
-      if (images.size > 0) {
+  // Images load later, when the page comes near the reader (requestPageImages), then the
+  // page is redrawn with them. Until then it shows placeholders.
+  pendingImageLoads.set(key, () => {
+    preloadMarkdownImages(markdown)
+      .then((images) => {
+        if (images.size === 0) return;
         const linkRects2 = drawPage(images);
         const scaled2 = linkRects2.map((r) => ({
           x: r.x * scale,
@@ -144,11 +169,11 @@ export function createPageTexture(index: number, side: PageSide): THREE.CanvasTe
         }));
         setPageLinks(index, side, canvas.width, canvas.height, scaled2);
         tex.needsUpdate = true;
-      }
-    } catch {
-      // ignore image failures
-    }
-  })();
+      })
+      .catch(() => {
+        // ignore image failures; placeholders stay
+      });
+  });
 
   return tex;
 }

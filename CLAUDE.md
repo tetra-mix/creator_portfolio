@@ -68,10 +68,20 @@ Module layout (feature-first under `src/`):
   (module-level singleton holding current content; read via `getBookContent()`).
 - `features/interaction/` — `interactions.ts` is the largest/most subtle file: raycasting,
   cover open/close, page flipping, the "tap to open" teaser animation, viewport-based camera
-  scaling, tab navigation (`navigateToFlipCount`), and link click handling. `linkRegistry.ts`
-  maps UV hit coordinates on a page back to clicked link URLs.
+  scaling, letter mode, and link click handling. Book navigation is one **position** model
+  (`-1` = cover closed, `0..N` = pages turned); page/cover clicks, tabs, HUD buttons and arrow
+  keys all go through `goTo()`, which staggers multi-page jumps. 3D actions fire on canvas
+  `click`, hover raycasts are throttled to one per frame. `hud.ts` is the DOM overlay
+  (prev / page / next / text version; back / send in letter mode). `linkRegistry.ts` maps UV
+  hit coordinates on a page back to clicked link URLs.
 - `shared/render/textures.ts` — generates canvas textures (procedural wood for the desk,
-  per-page Markdown textures, cached by `index:side`).
+  per-page Markdown textures at a fixed 3x scale, sRGB, max anisotropy, cached by
+  `index:side`). Page images load lazily: `requestPageImages()` is called for the spread
+  around the current position. Pages that overflow are shrunk to fit above the page number.
+- `build/textVersion.ts` — Vite plugin that renders `content/pages/*.md` to HTML (with
+  `marked`, build time only) into index.html's `<!--text-version-->` marker. Without JS it is
+  the page; with JS it's behind the HUD's テキスト版 button (`features/content/textVersion.ts`),
+  and it's shown automatically when WebGL is unavailable.
 - `shared/markdown/markdownRenderer.ts` — a **hand-rolled Markdown→canvas renderer** (no
   markdown library). Handles headings, images, tables, and links, and records `LinkRect`s so
   clicks can be hit-tested. URL resolution respects the Vite `BASE_URL` for site-root paths.
@@ -89,7 +99,8 @@ Module layout (feature-first under `src/`):
 - Tabs are configured in `CONFIG.tabs` with **1-based** `pageIndex` for UX, converted to
   0-based + spread index internally.
 - Animations go through GSAP with `CONFIG.animDuration` / `CONFIG.animEase`; a `busy` flag in
-  interactions guards against overlapping flip sequences.
+  interactions guards against overlapping flip sequences. `prefers-reduced-motion` speeds the
+  GSAP global timeline up (near-instant) and skips the cover teaser.
 - `window.setPageTexture(pageIndex, texture, side)` is exposed globally (typed in
   `src/global.d.ts`) for runtime texture swaps.
 

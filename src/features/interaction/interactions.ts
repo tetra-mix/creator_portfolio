@@ -15,8 +15,24 @@ import type { GltfPropUserData } from '../book/gltfProp';
 import { createLetterWriter } from '../contact/contactForm';
 import type { ContactLetter } from '../contact/contactLetter';
 import { playLetterFlight } from '../contact/letterFlight';
+import { requestPageImages } from '../../shared/render/textures';
+import { createHud } from './hud';
+import { showTextVersion } from '../content/textVersion';
 
 type ViewMode = 'book' | 'letter';
+
+// Delay between consecutive pages when jumping several pages at once (tabs): they fan over
+// together instead of one full flip after another.
+const FLIP_STAGGER = 0.12;
+
+// Honour the OS "reduce motion" setting: GSAP animations play near-instantly and the
+// looping cover teaser is skipped.
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+function applyMotionPreference() {
+  gsap.globalTimeline.timeScale(reducedMotion.matches ? 20 : 1);
+}
+applyMotionPreference();
+reducedMotion.addEventListener('change', applyMotionPreference);
 
 // glTF props are added to the scene asynchronously, so collect them fresh
 // on each pointer event rather than caching at setup time.
@@ -47,7 +63,23 @@ export function setupInteractions(
   const currentTarget = new THREE.Vector3(0, 0, 0);
   // lookAt is imperative, so re-apply the (tweened) target every frame.
   ctx.addUpdater(() => ctx.camera.lookAt(currentTarget));
-  const writer = contact ? createLetterWriter(contact.canvas) : null;
+  const writer = contact
+    ? createLetterWriter(contact.canvas, { anchor: (field) => letterFieldScreenPos(field) })
+    : null;
+
+  // Screen position (CSS px) of a letter field, for placing the hidden input (IME window).
+  function letterFieldScreenPos(field: 'subject' | 'email' | 'message') {
+    if (!contactLetter || !letterCanvas) return null;
+    const { u, v } = letterCanvas.fieldAnchorUV(field);
+    const { width, height } = CONFIG.letter.size;
+    // The plane was built in XY and rotated flat (rotateX(-PI/2)): local (x, y) -> (x, 0, -y).
+    const local = new THREE.Vector3((u - 0.5) * width, 0, -(v - 0.5) * height);
+    const ndc = contactLetter.localToWorld(local).project(ctx.camera);
+    return {
+      x: ((ndc.x + 1) / 2) * window.innerWidth,
+      y: ((1 - ndc.y) / 2) * window.innerHeight,
+    };
+  }
   // True from a successful send until the "letter flies off" animation finishes;
   // gates letter taps so the in-flight sheet can't be re-submitted.
   let posting = false;
@@ -111,7 +143,6 @@ export function setupInteractions(
       ease: CONFIG.animEase,
       onUpdate: () => ctx.camera.lookAt(currentTarget),
       onComplete: () => {
-        ctx.controls.target.copy(currentTarget);
         busy = false;
         onComplete?.();
       },
@@ -127,6 +158,7 @@ export function setupInteractions(
   function startCoverTeaser() {
     const coverUD = frontCover.userData as CoverUserData;
     if (coverUD.isOpen) return; // never run once the book is open
+    if (reducedMotion.matches) return;
     const pivot = coverUD.parentPivot;
     teaser = gsap.timeline({ repeat: -1, repeatDelay: 1.1, delay: 1.0 });
     teaser
@@ -171,6 +203,7 @@ export function setupInteractions(
     ctx.camera.updateProjectionMatrix();
     ctx.renderer.setSize(window.innerWidth, window.innerHeight);
     adjustCameraForViewport();
+    if (viewMode === 'letter') writer?.reposition();
   }
 
   // Place the camera for the ACTIVE view mode (book or letter). Used on init and
@@ -181,7 +214,6 @@ export function setupInteractions(
     ctx.camera.position.copy(pos);
     currentTarget.copy(target);
     ctx.camera.lookAt(currentTarget);
-    ctx.controls.target.copy(currentTarget);
   }
 
   //
@@ -266,6 +298,111 @@ export function setupInteractions(
     return (post?.userData as Partial<MailboxUserData>)?.slot ?? null;
   }
 
+  // --- Book position ---
+  // -1 = cover closed; 0..total = number of pages flipped to the left (cover open).
+  // Every way of moving (page/cover clicks, tabs, HUD buttons, arrow keys) goes through goTo.
+  const total = pageGroups.length;
+  const contentPages = Math.max(1, total * 2);
+  let position = -1;
+
+  // Content page numbers (1-based) visible at a position, for the HUD.
+  function pageLabel(pos: number): string {
+    if (pos < 0) return '表紙';
+    const left = pos * 2; // back side of the last flipped sheet
+    const right = pos * 2 + 1; // front side of the next sheet
+    const shown = [left, right].filter((p) => p >= 1 && p <= contentPages);
+    return `${shown.join('–')} / ${contentPages}`;
+  }
+
+  const hud = createHud({
+    prev: () => {
+      stopCoverTeaser(true);
+      goTo(position - 1);
+    },
+    next: () => {
+      stopCoverTeaser(true);
+      goTo(position + 1);
+    },
+    back: () => leaveLetter(),
+    send: () => submitAndFly(),
+    text: () => {
+      stopCoverTeaser(true);
+      showTextVersion({ closable: true });
+    },
+  });
+
+  function updateHud() {
+    hud.setPage({ label: pageLabel(position), canPrev: position > -1, canNext: position < total });
+  }
+
+  // Load images for the sheets around a position (the visible spread plus one on each side).
+  function requestImagesNear(pos: number) {
+    const flips = Math.max(0, pos);
+    // With `flips` pages turned, the visible sheets are groups total-1-flips (right) and
+    // total-flips (left). Load those and one sheet further each way.
+    for (let g = total - flips - 2; g <= total - flips + 1; g++) {
+      if (g < 0 || g >= total) continue;
+      requestPageImages(g, 'front');
+      requestPageImages(g, 'back');
+    }
+  }
+
+  // Move to a position, flipping the cover and pages as needed. Jumps of several pages
+  // stagger the flips so they fan over together.
+  function goTo(targetPos: number) {
+    const target = Math.max(-1, Math.min(total, targetPos));
+    if (busy || target === position || viewMode !== 'book') return;
+    busy = true;
+    const from = position;
+    const dur = CONFIG.animDuration;
+    const gap = Math.abs(target - from) > 1 ? FLIP_STAGGER : dur;
+    requestImagesNear(target);
+
+    const steps: Array<() => void> = [];
+    if (target > from) {
+      if (from < 0) steps.push(() => toggleCover(frontCover));
+      // Flip the next sheets off the right stack, top first: group total-1-k for the k-th flip.
+      for (let k = Math.max(0, from); k < target; k++) {
+        const g = pageGroups[total - 1 - k];
+        steps.push(() => togglePage(g));
+      }
+    } else {
+      // Flip back from the left stack, top first, then close the cover if requested.
+      for (let k = from - 1; k >= Math.max(0, target); k--) {
+        const g = pageGroups[total - 1 - k];
+        steps.push(() => togglePage(g));
+      }
+      if (target < 0) steps.push(() => toggleCover(frontCover));
+    }
+
+    steps.forEach((step, i) => gsap.delayedCall(i * gap, step));
+    const end = (steps.length - 1) * gap + dur + 0.05;
+    gsap.delayedCall(end, () => {
+      position = target;
+      busy = false;
+      updateHud();
+    });
+  }
+
+  // --- Letter mode ---
+
+  function enterLetter(field: 'subject' | 'email' | 'message') {
+    viewMode = 'letter';
+    hud.setMode('letter');
+    // Focus the hidden input NOW (synchronously in the tap) so mobile keyboards open —
+    // iOS ignores focus() fired later from the pan callback.
+    writer?.begin(field);
+    panToMode('letter', () => writer?.reposition());
+  }
+
+  function leaveLetter() {
+    if (viewMode !== 'letter' || posting || busy) return;
+    writer?.end();
+    viewMode = 'book';
+    hud.setMode('book');
+    panToMode('book'); // camera-only; book keeps its page state
+  }
+
   // Submit the letter and, on success, fly it into the post and return to book.
   function submitAndFly(): void {
     if (posting) return; // guard against double-taps
@@ -275,6 +412,7 @@ export function setupInteractions(
       // Pan back to the book shortly after the letter starts its flight.
       window.setTimeout(() => {
         viewMode = 'book';
+        hud.setMode('book');
         panToMode('book');
       }, 700);
       if (contactLetter) {
@@ -289,15 +427,18 @@ export function setupInteractions(
     });
   }
 
-  function onMouseClick(event: MouseEvent) {
+  function setPointer(clientX: number, clientY: number) {
+    mouse.x = (clientX / window.innerWidth) * 2 - 1;
+    mouse.y = -(clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouse, ctx.camera);
+  }
+
+  function onSceneClick(event: MouseEvent) {
     // First user action ends the "tap the book" teaser animation
     // and settles the half-open cover back to closed.
     stopCoverTeaser(true);
     if (busy) return;
-
-    mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
-    mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
-    raycaster.setFromCamera(mouse, ctx.camera);
+    setPointer(event.clientX, event.clientY);
 
     // --- Letter mode: tap the post to send, tap a field to switch the caret,
     // tap the book to leave. Hard-gate so book flips / tabs never fire here. ---
@@ -321,37 +462,17 @@ export function setupInteractions(
           return;
         }
       }
-      if (pointerHitsBook()) {
-        writer?.end();
-        viewMode = 'book';
-        panToMode('book'); // camera-only; book keeps its page state
-      }
+      if (pointerHitsBook()) leaveLetter();
       return;
     }
 
     // --- Book mode: clicking the peeking letter orbits over to face it. ---
     if (pointerHitsLetter()) {
-      viewMode = 'letter';
-      // Pick the tapped field (default subject) and focus the hidden input NOW
-      // (synchronously in the click handler) so mobile keyboards open — iOS
-      // ignores focus() fired later from the pan callback.
       const uv = pointerLetterUV();
       const hit = uv && letterCanvas ? letterCanvas.hitTest(uv.x, uv.y) : null;
-      // Opening the letter focuses a writable field; 'send'/null fall back to subject.
-      const field = hit === 'subject' || hit === 'email' || hit === 'message' ? hit : 'subject';
-      writer?.begin(field);
-      panToMode('letter');
+      // Opening the letter focuses a writable field; null falls back to subject.
+      enterLetter(hit ?? 'subject');
       return;
-    }
-
-    // If a tab is currently hovered, prioritize its navigation.
-    if (hoveredTab) {
-      const ud = hoveredTab.userData as TabUserData;
-      if (ud && ud.isTab) {
-        const flips = computeDesiredFlipsFromObject(hoveredTab);
-        navigateToFlipCount(flips);
-        return;
-      }
     }
 
     // Include any clickable glTF props sitting directly under the scene.
@@ -366,12 +487,8 @@ export function setupInteractions(
 
     // Prioritize tabs regardless of occluding pages
     for (const hit of intersects) {
-      const ud0 = hit.object.userData as Partial<CoverUserData & PageMeshUserData & TabUserData> & {
-        isTab?: boolean;
-      };
-      if (ud0.isTab) {
-        const flips = computeDesiredFlipsFromObject(hit.object);
-        navigateToFlipCount(flips);
+      if ((hit.object.userData as Partial<TabUserData>).isTab) {
+        goTo(computeDesiredFlipsFromObject(hit.object));
         return;
       }
     }
@@ -399,133 +516,57 @@ export function setupInteractions(
         break;
       }
     }
-    // If first visible is a page mesh, handle link click
-    if (firstVisible) {
-      const obj = firstVisible.object as THREE.Object3D;
-      const ud = obj.userData as Partial<PageMeshUserData>;
-      if ((ud as PageMeshUserData).isPageMesh && firstVisible.uv) {
-        // Find owning page group
-        let parent: THREE.Object3D | null = obj;
-        let ownerGroup: THREE.Group | null = null;
-        while (parent) {
-          const pud = parent.userData as Partial<PageGroupUserData>;
-          if (pud.pageIndex != null && parent instanceof THREE.Group) {
-            ownerGroup = parent as THREE.Group;
-            break;
-          }
-          parent = parent.parent;
-        }
-        if (ownerGroup) {
-          const pageIndex = (ownerGroup.userData as PageGroupUserData).pageIndex;
-          const side = (obj.userData as PageMeshUserData).side;
-          const uvx = side === 'back' ? 1 - firstVisible.uv.x : firstVisible.uv.x;
-          const uvy = side === 'back' ? 1 - firstVisible.uv.y : firstVisible.uv.y;
-          const url = findLinkAt(pageIndex, side as PageSide, uvx, uvy);
-          if (url) {
-            window.open(url, '_blank', 'noopener,noreferrer');
-            return;
-          }
-        }
-      }
-    }
-    for (const hit of intersects) {
-      const targetMesh = hit.object as THREE.Mesh;
-      const ud = targetMesh.userData as Partial<CoverUserData & PageMeshUserData>;
+    if (!firstVisible) return;
 
-      const root = getRootObject(targetMesh);
-      if (!validTargets.includes(root)) continue;
-
-      if (ud.isCover) {
-        toggleCover(targetMesh as THREE.Mesh);
-        return;
-      }
-      if (ud.isPageMesh) {
-        const group = targetMesh.parent as THREE.Group;
-        togglePage(group);
+    // A link on the page takes priority over turning it.
+    const obj = firstVisible.object;
+    const ud = obj.userData as Partial<CoverUserData & PageMeshUserData>;
+    if (ud.isPageMesh && firstVisible.uv && obj.parent) {
+      const pageIndex = (obj.parent.userData as PageGroupUserData).pageIndex;
+      const side = ud.side as PageSide;
+      const uvx = side === 'back' ? 1 - firstVisible.uv.x : firstVisible.uv.x;
+      const uvy = side === 'back' ? 1 - firstVisible.uv.y : firstVisible.uv.y;
+      const url = findLinkAt(pageIndex, side, uvx, uvy);
+      if (url) {
+        window.open(url, '_blank', 'noopener,noreferrer');
         return;
       }
     }
-  }
 
-  function countFlipped(): number {
-    let c = 0;
-    for (const g of pageGroups) if ((g.userData as PageGroupUserData).isFlipped) c++;
-    return c;
-  }
-
-  function rightTopIndex(): number {
-    for (let i = pageGroups.length - 1; i >= 0; i--) {
-      if (!(pageGroups[i].userData as PageGroupUserData).isFlipped) return i;
+    // Cover: closed -> open it; open (lying on the left) -> close it.
+    if (ud.isCover) {
+      goTo((frontCover.userData as CoverUserData).isOpen ? -1 : 0);
+      return;
     }
-    return -1;
+    // Page: the right stack turns forward, the left stack turns back.
+    if (ud.isPageMesh && obj.parent) {
+      const flipped = (obj.parent.userData as PageGroupUserData).isFlipped;
+      goTo(flipped ? position - 1 : position + 1);
+    }
   }
 
-  function leftTopIndex(): number {
-    for (let i = 0; i < pageGroups.length; i++) {
-      if ((pageGroups[i].userData as PageGroupUserData).isFlipped) return i;
-    }
-    return -1;
-  }
+  // Hover: pointer cursor over clickable things + tab highlight. Raycasting is throttled to
+  // one pass per animation frame, and only runs for a real mouse (touch has no hover).
+  let hoverFrame = 0;
+  const lastPointer = { x: 0, y: 0 };
 
-  // Flip pages one by one until we reach the desired flip count
-  function navigateToFlipCount(desiredFlips: number) {
-    const total = pageGroups.length;
-    const target = Math.max(0, Math.min(total, desiredFlips));
-    const dur = CONFIG.animDuration;
-    const stepDelay = dur + 0.06; // small safety margin
-    let delay = 0;
-    busy = true;
-
-    // Ensure cover is open first
-    const coverUD = frontCover.userData as CoverUserData;
-    if (!coverUD.isOpen) {
-      toggleCover(frontCover);
-      delay += stepDelay;
-    }
-
-    // Decide direction
-    const startFlipped = countFlipped();
-    if (target > startFlipped) {
-      // flip forward: take from right stack top repeatedly
-      for (let k = 0; k < target - startFlipped; k++) {
-        gsap.delayedCall(delay, () => {
-          const idx2 = rightTopIndex();
-          if (idx2 === -1) return;
-          const g2 = pageGroups[idx2];
-          togglePage(g2);
-        });
-        delay += stepDelay;
-      }
-    } else if (target < startFlipped) {
-      // flip backward: take from left stack top repeatedly
-      for (let k = 0; k < startFlipped - target; k++) {
-        gsap.delayedCall(delay, () => {
-          const idx2 = leftTopIndex();
-          if (idx2 === -1) return;
-          const g2 = pageGroups[idx2];
-          togglePage(g2);
-        });
-        delay += stepDelay;
-      }
-    }
-
-    gsap.delayedCall(delay, () => {
-      busy = false;
-    });
-  }
-
-  function onMouseMove(event: MouseEvent) {
-    mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
-    mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
-    raycaster.setFromCamera(mouse, ctx.camera);
+  function updateHover() {
+    hoverFrame = 0;
+    setPointer(lastPointer.x, lastPointer.y);
 
     // Show a pointer cursor only over things a click actually responds to.
     // The clickable set depends on the view mode.
     let clickableTargets: THREE.Object3D[];
     if (viewMode === 'letter') {
-      // While writing: the post (to send) and the book (to go back) are clickable.
+      // While writing: the letter (to move between fields), the post (to send) and the book
+      // (to go back) are clickable.
       const post = findMailbox();
-      clickableTargets = [frontCover, ...pageGroups, ...(post ? [post] : [])];
+      clickableTargets = [
+        ...(contactLetter ? [contactLetter] : []),
+        frontCover,
+        ...pageGroups,
+        ...(post ? [post] : []),
+      ];
     } else {
       // Book mode: top page(s)/cover, tabs, props, and the peeking letter.
       clickableTargets = [
@@ -535,38 +576,22 @@ export function setupInteractions(
         ...(contactLetter ? [contactLetter] : []),
       ];
     }
-    const clickableHits = raycaster.intersectObjects(clickableTargets, true);
-    ctx.renderer.domElement.style.cursor = clickableHits.length > 0 ? 'pointer' : 'default';
+    const hits = raycaster.intersectObjects(clickableTargets, true);
+    ctx.renderer.domElement.style.cursor = hits.length > 0 ? 'pointer' : 'default';
 
-    // Tab hover highlight only applies in book mode.
-    if (viewMode === 'letter') {
-      if (hoveredTab) {
-        const udPrev = hoveredTab.userData as TabUserData;
-        const mPrev = hoveredTab.material as THREE.MeshStandardMaterial;
-        if (udPrev.baseColor != null) mPrev.color.setHex(udPrev.baseColor);
-        hoveredTab = null;
-      }
-      return;
-    }
-
-    const hits = raycaster.intersectObjects(extraTargets, true);
+    // Tab hover highlight (book mode only), reusing the same raycast.
     let newHover: THREE.Mesh | null = null;
-    for (const h of hits) {
-      const u = h.object.userData as Partial<TabUserData>;
-      if (u && u.isTab) {
-        const obj = h.object;
-        let vis: THREE.Mesh | null = null;
-        if (obj instanceof THREE.Mesh) {
-          const mat = obj.material;
-          if (mat instanceof THREE.MeshStandardMaterial) {
-            vis = obj;
-          }
-        }
-        if (!vis && obj.parent && obj.parent instanceof THREE.Mesh) {
-          vis = obj.parent;
-        }
-        newHover = vis;
-        break;
+    if (viewMode === 'book') {
+      const tabHit = hits.find((h) => (h.object.userData as Partial<TabUserData>).isTab);
+      if (tabHit) {
+        const o = tabHit.object;
+        // The optional invisible hitbox is a child of the visible tab.
+        newHover =
+          o instanceof THREE.Mesh && o.material instanceof THREE.MeshStandardMaterial
+            ? o
+            : o.parent instanceof THREE.Mesh
+              ? o.parent
+              : null;
       }
     }
     if (hoveredTab !== newHover) {
@@ -579,26 +604,57 @@ export function setupInteractions(
       if (hoveredTab) {
         const ud = hoveredTab.userData as TabUserData;
         const m = hoveredTab.material as THREE.MeshStandardMaterial;
-        if (ud.baseColor == null) ud.baseColor = (m.color as THREE.Color).getHex();
+        if (ud.baseColor == null) ud.baseColor = m.color.getHex();
         m.color.setHex(HIGHLIGHT);
       }
     }
   }
 
-  // Pointer events support both mouse and touch
-  const onPointerDown = (e: PointerEvent) => {
-    onMouseClick({ clientX: e.clientX, clientY: e.clientY } as MouseEvent);
-  };
+  const canvasEl = ctx.renderer.domElement;
+  // `click` (not pointerdown) so a scroll/drag or an accidental touch doesn't trigger
+  // anything, and on-screen buttons never leak clicks into the scene underneath.
+  const onClick = (e: MouseEvent) => onSceneClick(e);
   const onPointerMove = (e: PointerEvent) => {
-    onMouseMove({ clientX: e.clientX, clientY: e.clientY } as MouseEvent);
+    if (e.pointerType !== 'mouse') return;
+    lastPointer.x = e.clientX;
+    lastPointer.y = e.clientY;
+    if (!hoverFrame) hoverFrame = requestAnimationFrame(updateHover);
   };
+  const onKeyDown = (e: KeyboardEvent) => {
+    // The text version is open on top: leave the 3D scene alone.
+    if (document.documentElement.classList.contains('show-text')) return;
+    if (e.key === 'Escape' && viewMode === 'letter') {
+      e.preventDefault();
+      leaveLetter();
+      return;
+    }
+    // Arrow keys turn pages, unless the user is typing in a field.
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.isContentEditable)) return;
+    if (viewMode !== 'book') return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      stopCoverTeaser(true);
+      goTo(position + (e.key === 'ArrowRight' ? 1 : -1));
+    }
+  };
+
+  canvasEl.setAttribute('role', 'img');
+  canvasEl.setAttribute(
+    'aria-label',
+    '机の上の本。クリックするか、左右の矢印キーやボタンでページをめくれます。',
+  );
 
   window.addEventListener('resize', onWindowResize);
-  window.addEventListener('pointerdown', onPointerDown, { passive: true });
-  window.addEventListener('pointermove', onPointerMove, { passive: true });
+  window.addEventListener('keydown', onKeyDown);
+  canvasEl.addEventListener('click', onClick);
+  canvasEl.addEventListener('pointermove', onPointerMove, { passive: true });
 
-  // Initial camera fit
+  // Initial camera fit, HUD state, and the first spread's images.
   adjustCameraForViewport();
+  hud.setMode('book');
+  updateHud();
+  requestImagesNear(0);
 
   // Begin the "tap the book" teaser once everything is set up.
   startCoverTeaser();
@@ -606,10 +662,13 @@ export function setupInteractions(
   return {
     dispose: () => {
       window.removeEventListener('resize', onWindowResize);
-      window.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('keydown', onKeyDown);
+      canvasEl.removeEventListener('click', onClick);
+      canvasEl.removeEventListener('pointermove', onPointerMove);
+      if (hoverFrame) cancelAnimationFrame(hoverFrame);
       if (teaser) teaser.kill();
       writer?.dispose();
+      hud.dispose();
     },
   };
 }
