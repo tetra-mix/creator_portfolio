@@ -18,4 +18,7 @@ pnpm build      # type-check + production build
 - Pages: `content/pages/NN.md` (file name = page number; missing numbers are blank pages)
 - Images: `pnpm image <file>` converts to WebP into `public/images/` and prints the Markdown to paste
 
-Pushing to `main` deploys to GitHub Pages.
+## Branches
+
+Open PRs against `dev`. To release, open a PR from `dev` to `main` and merge it with a
+merge commit; merging to `main` deploys to GitHub Pages.
