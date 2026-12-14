@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ryoma Yoshitaka | Signal — Digital Creator &amp; Developer</title>
+    <meta
+      name="description"
+      content="Ryoma Yoshitaka（鈴鹿高専 電子情報工学科）のポートフォリオ。スクロールすると信号が基板を走り、受賞歴や作品（鈴鹿回路・ひだまり・ｽﾀｯｸﾁｬﾝたちの会話をのぞこう など）に通電していきます。"
+    />
+    <meta name="theme-color" content="#050b08" />
+    <link rel="icon" href="/images/profile.jpg" type="image/jpeg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+JP:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Board layers: dim background traces, then the main signal trace drawn on scroll. -->
+    <svg class="board" id="board" aria-hidden="true">
+      <g id="board-bg"></g>
+      <path id="trace-base" class="trace trace--base" />
+      <path id="trace-lit" class="trace trace--lit" />
+      <g id="trace-pulses"></g>
+      <circle id="signal-head" class="signal-head" r="5" />
+    </svg>
+
+    <header class="hud">
+      <a class="hud__id" href="#top">RY<span>—</span>REV.2026</a>
+      <nav class="hud__nav" aria-label="セクション">
+        <a href="#about">About</a>
+        <a href="#history">History</a>
+        <a href="#works">Works</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <p class="hud__meter" aria-hidden="true">
+        SIGNAL <span id="meter-bar"><i></i></span> <b id="meter-value">000</b>%
+      </p>
+    </header>
+
+    <main>
+      <section class="hero" id="top">
+        <p class="silk">U1 · SUZUKA KOSEN · ELECTRONIC &amp; INFORMATION ENG.</p>
+        <h1 class="hero__name" data-scramble>
+          <span>Ryoma</span>
+          <span>Yoshitaka</span>
+        </h1>
+        <p class="hero__role">Digital Creator &amp; Developer</p>
+        <p class="hero__lead">
+          まだ誰もみたことがない体験を作りたい。<br />ハードもソフトも、手を動かして。
+        </p>
+        <div class="chip chip--hero" data-node="start" aria-hidden="true">
+          <span class="chip__label">RY-26</span>
+          <span class="chip__sub">MITOU JR. SUPER CREATOR</span>
+        </div>
+        <p class="hero__hint" aria-hidden="true"><span>SCROLL TO POWER ON</span></p>
+      </section>
+
+      <section class="section about" id="about" data-section>
+        <span class="pad" data-node="right"></span>
+        <p class="silk">J1 · ABOUT</p>
+        <h2 data-scramble>About Me</h2>
+        <div class="about__body">
+          <img
+            class="about__photo"
+            src="/images/profile_mini.webp"
+            alt="Ryoma Yoshitaka のプロフィール写真"
+            width="1024"
+            height="512"
+            loading="lazy"
+          />
+          <div>
+            <p class="about__text">
+              クリエータ志望のプログラマ。鈴鹿高専
+              電子情報工学科で、回路からアプリまで「触れる体験」を作っています。2024年度
+              未踏ジュニアに採択され、スーパークリエータに認定されました。
+            </p>
+            <ul class="links">
+              <li>
+                <a href="https://github.com/tetra-mix">GitHub<span>tetra-mix</span></a>
+              </li>
+              <li>
+                <a href="https://qiita.com/ryouma_yoshitaka">Qiita<span>ryouma_yoshitaka</span></a>
+              </li>
+              <li>
+                <a href="https://x.com/yoshitaka_ryoma">X<span>@yoshitaka_ryoma</span></a>
+              </li>
+              <li>
+                <a href="https://www.instagram.com/ryoma.yoshitaka/"
+                  >Instagram<span>ryoma.yoshitaka</span></a
+                >
+              </li>
+              <li>
+                <a href="https://www.youtube.com/@ryouma_yoshitaka"
+                  >YouTube<span>@ryouma_yoshitaka</span></a
+                >
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="section history" id="history" data-section>
+        <span class="pad" data-node="left"></span>
+        <p class="silk">BUS · HISTORY 2020 — 2025</p>
+        <h2 data-scramble>History</h2>
+        <ol class="timeline">
+          <li class="year">
+            <h3>2020</h3>
+            <ul>
+              <li>第4回U-16プログラミングコンテスト三重大会 最優秀賞</li>
+            </ul>
+          </li>
+          <li class="year">
+            <h3>2021</h3>
+            <ul>
+              <li>全国中学高校Webコンテスト 銀賞 / ベストドメインネーミング賞</li>
+            </ul>
+          </li>
+          <li class="year">
+            <h3>2022</h3>
+            <ul>
+              <li>ライフイズテックコンテスト 夏 SDGs問題解決部門 特別賞</li>
+              <li>ライフイズテックコンテスト 冬 身の回りの問題解決部門 優秀賞</li>
+              <li>第6回U-16プログラミングコンテスト三重大会 最優秀賞</li>
+            </ul>
+          </li>
+          <li class="year">
+            <h3>2023</h3>
+            <ul>
+              <li>第6回U-16プログラミングコンテスト三重大会 最優秀賞</li>
+              <li>第25回全国中学高校Webコンテスト 金賞</li>
+              <li>三重県玉城町より 村山賞</li>
+              <li>鈴鹿高専 電子情報工学科に入学</li>
+            </ul>
+          </li>
+          <li class="year">
+            <h3>2024</h3>
+            <ul>
+              <li>高専ビジネスコンテストin鈴鹿高専 ギーク賞</li>
+              <li>NIT Toba Hackathon 企業賞</li>
+              <li>2024年度 未踏ジュニアに採択</li>
+              <li>未踏ジュニアスーパークリエータ認定</li>
+            </ul>
+          </li>
+          <li class="year">
+            <h3>2025</h3>
+            <ul>
+              <li>Web×IoTメーカーズチャレンジin三重 最優秀賞</li>
+              <li>高専ビジネスコンテストin鈴鹿高専 うるる賞</li>
+              <li>Web×IoTメーカーズチャレンジグランプリ 総務省国際戦略局長賞</li>
+              <li>NIT Toba Hackathon 企業賞 / 最優秀賞</li>
+              <li>kloud ハッカソン#6 最優秀賞</li>
+              <li>高専プロコン競技部門 準決勝進出</li>
+              <li>パソコン甲子園モバイル部門 ベストアイデア賞</li>
+              <li>Hack U Kosen 2025 HappyHacking賞</li>
+            </ul>
+          </li>
+        </ol>
+      </section>
+
+      <section class="section works" id="works" data-section>
+        <span class="pad" data-node="right"></span>
+        <p class="silk">IC1 — IC10 · WORKS</p>
+        <h2 data-scramble>Works</h2>
+
+        <div class="works__grid">
+          <article class="chip-card chip-card--feature" id="suzuka-kairo">
+            <span class="chip-card__ref">IC1</span>
+            <figure>
+              <img
+                src="/images/suzukakairo_circuit.webp"
+                alt="鈴鹿回路の基板マップ"
+                loading="lazy"
+              />
+            </figure>
+            <div class="chip-card__body">
+              <p class="tag">Hack U Kosen 2025 in Osaka · Happy Hacking賞</p>
+              <h3>鈴鹿回路</h3>
+              <p>
+                「鈴鹿といえばサーキット」「回路は英語でCircuit」という発想から、電子になって回路上を走るレースゲームを作りました。5人チームでハード部分を担当。ジャンパ線で操作するコントローラーと、物理的な回路で作ったマップがこだわりです。
+              </p>
+              <a href="https://hacku.yahoo.co.jp/kosen2025/">Hack U KOSEN 2025 OSAKA</a>
+            </div>
+          </article>
+
+          <article class="chip-card" id="hidamari">
+            <span class="chip-card__ref">IC2</span>
+            <figure>
+              <img src="/images/hidamari.webp" alt="ひだまりのサムネイル" loading="lazy" />
+            </figure>
+            <div class="chip-card__body">
+              <p class="tag">パソコン甲子園モバイル部門 · ベストアイデア賞</p>
+              <h3>ひだまり</h3>
+              <p>
+                気持ちを伝えることが難しい、発達障害や精神疾患を抱える子どもたちのための、気持ちを伝えるハードルを下げるアプリ。
+              </p>
+            </div>
+          </article>
+
+          <article class="chip-card" id="stackchans">
+            <span class="chip-card__ref">IC3</span>
+            <figure>
+              <img
+                src="/images/stackchans.webp"
+                alt="ｽﾀｯｸﾁｬﾝたちの会話をのぞこうのサムネイル"
+                loading="lazy"
+              />
+            </figure>
+            <div class="chip-card__body">
+              <p class="tag">ProtoPedia</p>
+              <h3>ｽﾀｯｸﾁｬﾝたちの会話をのぞこう</h3>
+              <p>
+                ゆきちゃん、しゅんくん、そらくん。家族として暮らす3人のｽﾀｯｸﾁｬﾝたちの“日常”をそっとのぞけます。
+              </p>
+              <a href="https://protopedia.net/prototype/7736">ProtoPedia で見る</a>
+            </div>
+          </article>
+        </div>
+
+        <ul class="works__more" aria-label="その他の作品">
+          <li><span>IC4</span>こころも<em>Developing</em></li>
+          <li><span>IC5</span>IchigoPerfe<em>Developing</em></li>
+          <li><span>IC6</span>星月夜<em>Developing</em></li>
+          <li><span>IC7</span>NinjaかくれんぼIoT</li>
+          <li><span>IC8</span>Culture Compass</li>
+          <li><span>IC9</span>みまもりぐるみ</li>
+          <li><span>IC10</span>FairyGuide</li>
+        </ul>
+      </section>
+
+      <section class="section contact" id="contact" data-section>
+        <span class="pad" data-node="left"></span>
+        <p class="silk">TX · CONTACT</p>
+        <h2 data-scramble>Send a Signal</h2>
+        <form class="tx" id="tx-form" novalidate>
+          <label>
+            <span>SUBJECT</span>
+            <input name="subject" type="text" autocomplete="off" required />
+          </label>
+          <label>
+            <span>REPLY-TO</span>
+            <input name="email" type="email" autocomplete="email" required />
+          </label>
+          <label class="tx__msg">
+            <span>MESSAGE</span>
+            <textarea name="message" rows="5" required></textarea>
+          </label>
+          <button type="submit" class="tx__send"><span>TRANSMIT</span></button>
+          <p class="tx__status" id="tx-status" role="status" aria-live="polite"></p>
+        </form>
+        <p class="contact__mail">
+          メールでも受け付けています:
+          <a href="mailto:ryouma@clowntetra.jp">ryouma@clowntetra.jp</a>
+        </p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span class="pad" data-node="end"></span>
+      <p>© Ryoma Yoshitaka</p>
+      <a href="../">旧版: 机の上の本のポートフォリオ →</a>
+    </footer>
+
+    <script type="module" src="/src/signal/main.ts"></script>
+  </body>
+</html>
