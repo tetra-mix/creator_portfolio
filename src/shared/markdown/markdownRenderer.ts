@@ -15,13 +15,14 @@ function resolveMarkdownUrl(raw: string): string {
   return raw;
 }
 
+// Returns the Y position just below the rendered content.
 export function renderMarkdownToCanvas(
   ctx: CanvasRenderingContext2D,
   markdown: string,
   width: number,
   height: number,
   opts: MarkdownRenderOptions = {},
-) {
+): number {
   // Clear background
   ctx.fillStyle = '#FFF';
   ctx.fillRect(0, 0, width, height);
@@ -257,6 +258,8 @@ export function renderMarkdownToCanvas(
       );
     }
   }
+  // Y just below the last block, so callers can tell whether the content fits.
+  return cursorY;
 }
 
 //
