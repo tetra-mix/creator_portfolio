@@ -2,9 +2,12 @@ name: Main only from dev
 
 # main is the release branch (pushing to it deploys). Work goes into dev first,
 # and main only accepts PRs whose head is dev. Required by the main ruleset.
+#
+# Runs on every PR (not only ones targeting main) and on `edited`, so that
+# retargeting a PR re-evaluates the check instead of leaving a stale failure.
 on:
   pull_request:
-    branches: [main]
+    types: [opened, synchronize, reopened, edited]
 
 permissions: {}
 
@@ -12,12 +15,17 @@ jobs:
   source-branch:
     runs-on: ubuntu-latest
     steps:
-      - name: Require head branch to be dev
+      - name: Require head branch to be dev for PRs into main
         env:
+          BASE_REF: ${{ github.base_ref }}
           HEAD_REF: ${{ github.head_ref }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           BASE_REPO: ${{ github.repository }}
         run: |
+          if [ "$BASE_REF" != "main" ]; then
+            echo "OK: PR into $BASE_REF (only PRs into main are restricted)"
+            exit 0
+          fi
           if [ "$HEAD_REF" != "dev" ] || [ "$HEAD_REPO" != "$BASE_REPO" ]; then
             echo "::error::PRs into main must come from dev (got $HEAD_REPO:$HEAD_REF). Retarget this PR to dev."
             exit 1
