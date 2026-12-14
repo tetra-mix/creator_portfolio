@@ -37,6 +37,10 @@ Built with Vite 8.
 - `main` is the release branch — every push deploys to GitHub Pages. It only accepts PRs
   from `dev` (enforced by `.github/workflows/main-from-dev.yml` + a ruleset); merge them
   with a merge commit so `dev` and `main` don't diverge.
+- Releases: the version lives in `package.json`. Run **Actions > Prepare release**
+  (patch/minor/major) to bump it on `dev`, then merge `dev` → `main`. The release PR must
+  carry an untagged version (`version-bump` check), and after a successful deploy
+  `deploy.yml` tags the commit `v<version>` and publishes a GitHub Release with generated notes.
 
 ## Architecture
 

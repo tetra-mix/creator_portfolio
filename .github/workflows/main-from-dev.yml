@@ -2,9 +2,12 @@ name: Main only from dev
 
 # main is the release branch (pushing to it deploys). Work goes into dev first,
 # and main only accepts PRs whose head is dev. Required by the main ruleset.
+#
+# Runs on every PR (not only ones targeting main) and on `edited`, so that
+# retargeting a PR re-evaluates the check instead of leaving a stale failure.
 on:
   pull_request:
-    branches: [main]
+    types: [opened, synchronize, reopened, edited]
 
 permissions: {}
 
@@ -12,14 +15,40 @@ jobs:
   source-branch:
     runs-on: ubuntu-latest
     steps:
-      - name: Require head branch to be dev
+      - name: Require head branch to be dev for PRs into main
         env:
+          BASE_REF: ${{ github.base_ref }}
           HEAD_REF: ${{ github.head_ref }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           BASE_REPO: ${{ github.repository }}
         run: |
+          if [ "$BASE_REF" != "main" ]; then
+            echo "OK: PR into $BASE_REF (only PRs into main are restricted)"
+            exit 0
+          fi
           if [ "$HEAD_REF" != "dev" ] || [ "$HEAD_REPO" != "$BASE_REPO" ]; then
             echo "::error::PRs into main must come from dev (got $HEAD_REPO:$HEAD_REF). Retarget this PR to dev."
             exit 1
           fi
           echo "OK: $HEAD_REPO:$HEAD_REF -> main"
+
+  # A release PR must carry a new version: v<package.json version> must not be tagged yet.
+  version-bump:
+    if: github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Require an untagged version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/v${version}" >/dev/null 2>&1; then
+            echo "::error::v${version} is already released. Bump the version on dev first (Actions > Prepare release)."
+            exit 1
+          fi
+          echo "OK: this PR will release v${version}"
