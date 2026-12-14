@@ -20,5 +20,8 @@ pnpm build      # type-check + production build
 
 ## Branches
 
-Open PRs against `dev`. To release, open a PR from `dev` to `main` and merge it with a
-merge commit; merging to `main` deploys to GitHub Pages.
+Open PRs against `dev`. To release:
+
+1. Actions > **Prepare release** > choose patch / minor / major (bumps the version on `dev`)
+2. Open a PR from `dev` to `main` and merge it with a merge commit
+3. The deploy publishes the site, then tags `v<version>` and creates a GitHub Release

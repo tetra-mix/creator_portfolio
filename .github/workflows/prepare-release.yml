@@ -1,0 +1,50 @@
+name: Prepare release
+
+# Bump package.json version on dev and commit it. Then open a PR from dev to main;
+# merging it deploys and publishes the v<version> tag and GitHub Release.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'patch = fixes / content, minor = new features, major = big redesign'
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout dev
+        uses: actions/checkout@v7
+        with:
+          ref: dev
+
+      - name: Bump version
+        id: bump
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          npm version "$BUMP" --no-git-tag-version
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Commit to dev
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -am "chore(release): v${VERSION}"
+          git push origin HEAD:dev
+          {
+            echo "### Bumped dev to v${VERSION}"
+            echo ""
+            echo "Next: [open a PR from dev to main](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/main...dev?expand=1) and merge it."
+          } >> "$GITHUB_STEP_SUMMARY"
