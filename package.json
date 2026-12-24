@@ -19,7 +19,7 @@
   "dependencies": {
     "@types/three": "^0.187.0",
     "gsap": "^3.14.2",
-    "three": "^0.187.0"
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
